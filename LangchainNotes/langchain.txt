@@ -1,0 +1,139 @@
+Setting Up Your Environment
+Install the core package using Python:
+--------------
+
+pip install langchain langchain-community
+---------------------
+
+1. Create the Virtual Environment
+
+Bash
+# On macOS / Linux / Windows
+---------------------
+python -m venv env
+
+env\Scripts\Activate.ps1
+
+--------------
+
+To install the required LangChain packages inside your active environment, run the following command in your terminal:
+
+1. Install Core Packages
+---------------------
+
+pip install langchain langchain-community langchain-core python-dotenv
+------------------------------------
+langchain: Contains the main application architecture and high-level abstractions.
+
+langchain-community: Third-party integrations (vector databases, tools, document loaders).
+
+langchain-core: Base abstractions and interfaces.
+
+python-dotenv: Helps load API keys securely from a .env file into your Python scripts.
+
+#Model Provider
+
+pip install langchain-groq
+-----------------------------------
+.env 
+GROQ_API_KEY="gsk_your_actual_groq_api_key_here"
+------------------------------
+
+# Message
+Chat models in LangChain communicate using structured messages rather than plain strings. This design mirrors how modern APIs (like Groq, OpenAI, and Anthropic) format dialogue as a conversation history with distinct roles.  
+1. The Primary Message TypesLangChain provides dedicated classes under 
+langchain_core.messages: 
+SystemMessage: Sets the behavior, persona, rules, or system context for the model.  
+HumanMessage: Represents user input or prompts.  AIMessage: Represents responses generated 
+by the model (or past model turns in conversation history).  ToolMessage: Passes external execution outputs (like database results or search outputs) back to the LLM.  
+
+
+**Document Loaders** in LangChain extract unstructured or structured data from various sources (PDFs, text files, web pages, databases) and convert them into standard **`Document`** objects.
+
+Every document loader produces objects with two core attributes:
+
+* **`page_content`**: The actual text extracted from the document.
+* **`metadata`**: A dictionary containing contextual information, such as `source` file path, `page_number`, or creation date.
+
+---
+
+**1. Primary Document Loaders**
+
+**Text Files (`TextLoader`)**
+Used to load standard `.txt`, `.md`, or plain-text files.
+
+```python
+from langchain_community.document_loaders import TextLoader
+
+loader = TextLoader("sample.txt")
+docs = loader.load()
+
+print(docs[0].page_content)
+print(docs[0].metadata)  # Output: {'source': 'sample.txt'}
+
+```
+
+---
+
+**PDF Files (`PyPDFLoader`)**
+Loads `.pdf` files page-by-page (requires `pip install pypdf`).
+
+```python
+from langchain_community.document_loaders import PyPDFLoader
+
+loader = PyPDFLoader("manual.pdf")
+docs = loader.load()
+
+# Each element in `docs` corresponds to a single page
+print(f"Total Pages: {len(docs)}")
+print(f"Page 1 Metadata: {docs[0].metadata}")
+
+```
+
+---
+
+**Web Pages (`WebBaseLoader`)**
+Scrapes static HTML web pages using BeautifulSoup (requires `pip install beautifulsoup4`).
+
+```python
+from langchain_community.document_loaders import WebBaseLoader
+
+loader = WebBaseLoader("https://docs.python.org/3/")
+docs = loader.load()
+
+print(docs[0].page_content[:200])  # Prints first 200 characters
+
+```
+
+---
+
+**Directory / Folder (`DirectoryLoader`)**
+Loads all matching files from a directory dynamically.
+
+```python
+from langchain_community.document_loaders import DirectoryLoader, TextLoader
+
+# Loads all .txt files from the specified folder
+loader = DirectoryLoader("./data_folder", glob="**/*.txt", loader_cls=TextLoader)
+docs = loader.load()
+
+print(f"Loaded {len(docs)} documents.")
+
+```
+
+---
+
+**2. Two Ways to Process Documents**
+
+* **`loader.load()`**: Reads everything at once into memory. Best for small files or moderate amounts of text.
+* **`loader.lazy_load()`**: Returns a Python generator to stream documents one by one. Essential when working with large datasets to avoid memory issues.
+
+```python
+# Memory-efficient lazy loading example
+for doc in loader.lazy_load():
+    # Process document page-by-page or chunk-by-chunk
+    print(doc.metadata)
+
+```
+
+---
